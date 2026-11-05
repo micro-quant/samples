@@ -1,0 +1,23 @@
+# samples
+
+The example bricks and the sample dagboards of dagboard.ai and microQuant.
+A brick is a plain Python or R function that a dagboard runs as one of its nodes, and a dagboard is a data app built from bricks.
+The dagboard.ai app loads this repo as one of its default sources, and shows its samples in its gallery.
+
+| Folder | What |
+|---|---|
+| [`py/`](py/README.md) | The example bricks in Python: package `examples`, distribution `microquant-examples` |
+| [`r/`](r/README.md) | The example bricks in R, which the app runs in webR: R package `rexamples` |
+| [`dagboards/`](dagboards/README.md) | The sample dagboards, each a `.dgb` file, and their index |
+| `answers/` | The recorded answers of the web APIs that some samples' bricks call, which their tests replay |
+
+## Test
+
+The Python library, from `py/`:
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt pytest
+python -m pytest -m "not slow"
+```
+
+The R library's tests run in webR, through the dagboard.ai workspace's R bridge.
