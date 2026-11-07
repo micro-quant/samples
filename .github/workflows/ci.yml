@@ -1,8 +1,8 @@
 # The repo's CI, on each pull request into aimain and each push to it: the checks that AGENTS.md
 # names. In py/, it installs the Python library's pinned requirements in a venv, runs the tests
-# that aren't marked slow, and builds the wheel, which pip and micropip install. Then it checks
-# that dagboards/index.json lists every sample's file. It uses no secrets, and reaches only GitHub
-# and PyPI.
+# that aren't marked slow, and builds the wheel, which pip and micropip install. Then it runs the
+# release script's tests in release/, and checks that dagboards/index.json lists every sample's
+# file. It uses no secrets, and reaches only GitHub and PyPI.
 # The R library's tests, which run in webR under Node, and the samples' checks, which compute each
 # sample on the app's Pyodide harness, need the dagboard.ai workspace's R bridge and monoserver, so
 # they run there and not here. So does the check of the metadata of the bricks that the app keeps,
@@ -51,6 +51,10 @@ jobs:
         if: hashFiles('.claude/hooks/test_guard.py') != ''
         working-directory: .
         run: python -m pytest .claude/hooks
+      # The release script's tests that aren't marked slow, in release/
+      - name: release script's tests
+        working-directory: .
+        run: python -m pytest -m "not slow" release
       # The index lists each sample once, by its title (id) and the name of its other files (file).
       # Each title's .dgb file is the title with the bytes that a file name can't hold
       # percent-encoded, as the app names a dagboard's file. Every .dgb file is listed, and each of
