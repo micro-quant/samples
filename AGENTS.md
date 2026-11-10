@@ -14,7 +14,7 @@ Humans: start with [README.md](README.md).
 
 - A brick is a plain Python or R function that a dagboard runs as one of its nodes.
 - The dagboard.ai app loads these libraries and samples as one of its default sources.
-- Until its cut-over, this repo is refreshed from microQuant's monorepo, which stays its source of truth: a change made here would be overwritten, so it's made there.
+- This repo is the source of truth for these libraries and samples: they change here, and its releases publish them.
 
 ## Hard rules
 
