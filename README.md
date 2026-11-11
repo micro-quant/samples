@@ -26,3 +26,8 @@ The R library's tests run in webR, through the dagboard.ai workspace's R bridge.
 
 A release is the commit tagged `vX.Y.Z`, whose GitHub release holds the Python library's wheel, the R library's source package, the samples in `samples.zip` and a manifest of what changed.
 The release workflow tags and publishes each one, and proposes the next version when bricks change ([`release/`](release/README.md)).
+
+## Licence
+
+The libraries and the sample dagboards are under the Apache License 2.0: see [`LICENSE`](LICENSE).
+The recorded answers in `answers/` stay under their sources' own terms: see [`NOTICE`](NOTICE).

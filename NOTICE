@@ -1,0 +1,11 @@
+samples
+Copyright 2026 MICROQUANT LTD
+
+The example bricks in py/ and r/ and the sample dagboards in dagboards/ are licensed under the
+Apache License, Version 2.0 (the "License"), which the LICENSE file holds.
+
+The files in answers/ record what public web APIs sent back when each sample's snapshot was
+recorded. That data stays under its sources' own terms, and the License doesn't cover it.
+
+"microQuant" is a trademark of microQuant. The License grants no right to use this name, as
+section 6 of the License says. Forks may use the code, but not this name for their own product.
