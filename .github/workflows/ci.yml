@@ -1,12 +1,13 @@
 # The repo's CI, on each pull request into aimain and each push to it: the checks that AGENTS.md
-# names. In py/, it installs the Python library's pinned requirements in a venv, runs the tests
-# that aren't marked slow, and builds the wheel, which pip and micropip install. Then it runs the
-# release script's tests in release/, and checks that dagboards/index.json lists every sample's
-# file. It uses no secrets, and reaches only GitHub and PyPI.
+# names. From the repo's root, it installs the Python library's pinned requirements in a venv, runs
+# the tests that aren't marked slow, the library's, pyenv_test.py's, renv_test.py's and the
+# release script's, and builds the release with release/release.py: the wheel, the R source
+# package, the samples and the source archive. Then it checks that dagboards/index.json lists
+# every sample's file. It uses no secrets, and reaches only GitHub and PyPI.
 # The R library's tests, which run in webR under Node, and the samples' checks, which compute each
 # sample on the app's Pyodide harness, need the dagboard.ai workspace's R bridge and monoserver, so
 # they run there and not here. So does the check of the metadata of the bricks that the app keeps,
-# which its Python bridge computes from py/pyproject.toml's [tool.bricks] table.
+# which its Python bridge computes from settings.json and pyenv.json.
 name: ci
 
 on:
@@ -26,9 +27,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: py
     steps:
       - uses: actions/checkout@v7
       # The Python that requirements.txt is compiled with, and the one Pyodide's build matches
@@ -36,31 +34,29 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: py/requirements.txt
+          cache-dependency-path: requirements.txt
       - name: venv
         run: |
           python -m venv "$RUNNER_TEMP/venv"
           echo "VIRTUAL_ENV=$RUNNER_TEMP/venv" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: pip install -r requirements.txt pytest
-      # Tests marked slow take more than 5 s each, and stay out of the fast suite
+      # Tests marked slow take more than 5 s each, and stay out of the fast suite. From the root,
+      # they're the library's, pyenv_test.py's, renv_test.py's and the release script's
       - run: python -m pytest -m "not slow"
-      - run: pip wheel --no-deps -w "$RUNNER_TEMP/wheel" .
+      # The release as release.py builds it, the wheel among it, with no previous release, which a
+      # shallow checkout has no tags to find
+      - name: release
+        run: python release/release.py build --out "$RUNNER_TEMP/release" --since HEAD
       # The guard hook's tests, where the repo has the hook
       - name: guard hook's tests
         if: hashFiles('.claude/hooks/test_guard.py') != ''
-        working-directory: .
         run: python -m pytest .claude/hooks
-      # The release script's tests that aren't marked slow, in release/
-      - name: release script's tests
-        working-directory: .
-        run: python -m pytest -m "not slow" release
       # The index lists each sample once, by its title (id) and the name of its other files (file).
       # Each title's .dgb file is the title with the bytes that a file name can't hold
       # percent-encoded, as the app names a dagboard's file. Every .dgb file is listed, and each of
       # answers/' files is a listed sample's.
       - name: samples' index
-        working-directory: .
         shell: python
         run: |
           import json, pathlib, re, sys
