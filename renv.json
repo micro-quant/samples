@@ -1,0 +1,10 @@
+{
+  "format": 4,
+  "release": "py-2026.10",
+  "r": ">=4.4",
+  "packages": {
+    "survival": "*",
+    "MASS": "*",
+    "nlme": "*"
+  }
+}

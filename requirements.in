@@ -1,0 +1,31 @@
+# The packages the Python library's bricks import, and tzdata, with their floors: what CPython's
+# worker images install, as requirements.txt pins them, and what the release's wheel depends on.
+# Each floor is met by requirements.txt's pin and by Pyodide 314.0.7's build: numpy 2.4.6, pandas
+# 3.0.2, scipy 1.18.0, cachetools 7.0.5, networkx 3.6.1, requests 2.33.1, tzdata 2025.3,
+# python-calamine 0.6.2 and pyarrow 22.0.0.
+# pyenv.json declares, with the same floors, those a browser gives the bricks it runs: the
+# dagboard.ai app takes them from its managed Python environment. The others are marked
+# sys_platform != 'emscripten', so a browser never installs them: yfinance, which needs
+# curl_cffi; duckdb, which Pyodide has no build of; SQLAlchemy with pg8000, which needs sockets;
+# and cryptography, which signs BigQuery's service account tokens. Pyodide has scikit-learn and
+# statsmodels, which the app loads when a brick imports them rather than on every first visit, so
+# they're marked too. tzdata is zoneinfo's time zone database where the system has none, as in
+# Pyodide, and pandas 3 no longer brings it on CPython either. python-calamine reads Excel files
+# and pyarrow Parquet ones, for files.read_table.
+numpy>=2.2.5
+pandas>=2.3.1
+scipy>=1.14.1
+scikit-learn>=1.8.0; sys_platform != 'emscripten'
+statsmodels>=0.14.6; sys_platform != 'emscripten'
+cachetools>=5.5.2
+yfinance>=0.2.65; sys_platform != 'emscripten'
+ta>=0.11.0
+networkx>=3.4.2
+requests>=2.32.4
+tzdata>=2025.2
+python-calamine>=0.5.3
+pyarrow>=22.0.0
+duckdb>=1.5.6; sys_platform != 'emscripten'
+sqlalchemy>=2.1.5; sys_platform != 'emscripten'
+pg8000>=1.31.5; sys_platform != 'emscripten'
+cryptography>=46.0.0; sys_platform != 'emscripten'

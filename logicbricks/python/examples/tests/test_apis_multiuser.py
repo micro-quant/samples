@@ -1,7 +1,7 @@
 """The API Link Bricks that only the multi-user edition runs, on answers written as each API
 documents them: the ECB, Eurostat and the IMF, whose hosts haven't been checked for cross-origin
-reads, and FRED, which needs a key. The single-user app leaves them out (pyproject.toml's
-browser-exclude), so a browser skips this file."""
+reads, and FRED, which needs a key. The single-user app leaves them out (pyenv.json's
+browserExclude), so a browser skips this file."""
 import datetime
 import os
 import unittest

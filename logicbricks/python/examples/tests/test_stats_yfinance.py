@@ -1,5 +1,5 @@
 """The stats bricks on the yfinance feed's data, mocked. They're apart from test_stats.py, which a
-browser runs too, since yfinance is left out there (pyproject.toml's browser-exclude)."""
+browser runs too, since yfinance is left out there (pyenv.json's browserExclude)."""
 from unittest.mock import patch
 
 import numpy as np
