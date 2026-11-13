@@ -1,6 +1,6 @@
 name: vuln-scan
 
-# The nightly vulnerability scan of the Python library's pinned requirements, py/requirements.txt,
+# The nightly vulnerability scan of the Python library's pinned requirements, requirements.txt,
 # which workers install. pip-audit reads the pins as they are: pip-compile pins every package in
 # full, so it resolves and installs nothing (--no-deps --disable-pip). It asks PyPI, whose advisory
 # data carries the Python Packaging Advisory Database's (PYSEC) and GitHub's (GHSA) advisories. Every
@@ -37,7 +37,7 @@ concurrency:
 
 env:
   PIP_AUDIT: pip-audit==2.10.1
-  REQUIREMENTS: py/requirements.txt
+  REQUIREMENTS: requirements.txt
 
 jobs:
   scan:
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # The Python that py/requirements.txt is compiled with, as ci.yml uses
+      # The Python that requirements.txt is compiled with, as ci.yml uses
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"

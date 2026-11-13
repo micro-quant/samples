@@ -8,15 +8,15 @@
 # with R itself, so it has no dependency to update.
 version: 2
 updates:
-  # The Python library's requirements: py/requirements.txt, which pip-compile pins from
-  # py/requirements.in.
+  # The Python library's requirements: requirements.txt, which pip-compile pins from
+  # requirements.in.
   - package-ecosystem: "pip"
-    directory: "/py"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    # py/pyproject.toml's lower bounds are met by requirements.txt's pins and by Pyodide's builds,
+    # requirements.in's floors are met by requirements.txt's pins and by Pyodide's builds,
     # which the browser runs: a new pin within them leaves them as they are.
     versioning-strategy: "increase-if-necessary"
     ignore:
