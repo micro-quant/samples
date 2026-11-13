@@ -453,6 +453,15 @@ def test_a_repo_without_samples_releases_none(bare, tmp_path):
     assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["manifest.json", "microquant_alpha-1.0.0-py3-none-any.whl", "requirements.txt", "source.zip"]
 
 
+def test_a_repo_without_pins_releases_the_wheel_alone(bare, tmp_path):
+    bare.remove("requirements.txt")
+    bare.commit()
+    manifest = build(bare, tmp_path)
+    assert "requirements" not in manifest["libraries"][0]
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["manifest.json", "microquant_alpha-1.0.0-py3-none-any.whl", "source.zip"]
+    assert "The pins" not in release.notes(manifest)
+
+
 # The source archive
 
 
@@ -478,13 +487,15 @@ def test_the_source_archive_holds_the_workspace_in_format_4(repo, tmp_path):
 
 
 def test_the_source_archive_leaves_out_the_repo_s_agents_and_ci(bare, tmp_path):
-    for path in ("AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".github/workflows/ci.yml", ".gitignore", "LICENSE", "NOTICE"):
+    for path in ("AGENTS.md", "CLAUDE.md", f"{PY}alpha/AGENTS.md", "dagboards/CLAUDE.md", ".claude/settings.json", ".github/workflows/ci.yml",
+                 ".gitignore", "LICENSE", "NOTICE"):
         bare.write(path, "x\n")
     bare.commit()
     build(bare, tmp_path)
     files = source_archive(tmp_path)
     assert "LICENSE" in files and "NOTICE" in files and "settings.json" in files and f"{PY}alpha/stats/mean.py" in files
-    assert not [path for path in files if path in ("AGENTS.md", "CLAUDE.md") or path.startswith(".")]
+    # The agents' files, wherever they are, and the hidden ones
+    assert not [path for path in files if path.rpartition("/")[2] in ("AGENTS.md", "CLAUDE.md") or path.startswith(".")]
 
 
 def test_the_source_archive_leaves_out_hidden_ignored_and_cached_files(repo, tmp_path):
@@ -633,7 +644,7 @@ def test_tags_outside_the_history_are_not_releases(repo, tmp_path):
 
 @pytest.mark.parametrize("text", ["1.0", "v1.0.0", "01.0.0", "1.0.0-rc1", "1.0.0.0", ""])
 def test_the_libraries_carry_a_semver_version(repo, tmp_path, text):
-    release.set_settings_version(repo.root / "settings.json", text)
+    release.set_json_value(repo.root / "settings.json", "version", text)
     with pytest.raises(release.ReleaseError, match=rf"The libraries' version is {text}, not X.Y.Z"):
         build(repo, tmp_path)
 
@@ -764,10 +775,12 @@ def test_a_bump_raises_the_environment_release_to_the_one_the_bricks_were_checke
     assert (environment(repo, "pyenv.json"), environment(repo, "renv.json")) == ("py-2026.10", "py-2026.12")
     repo.write(f"{PY}alpha/parse.py", brick())
     repo.commit()
+    pyenv, settings = ((repo.root / name).read_text() for name in ("pyenv.json", "settings.json"))
     assert release.bump(repo.root, api=FakeApi(), release="py-2026.11") == "1.3.0"
-    # Raised where it's older, and kept where it's newer, with the files' other keys
+    # Raised where it's older, and kept where it's newer, with the rest of the files as they were
     assert (environment(repo, "pyenv.json"), environment(repo, "renv.json")) == ("py-2026.11", "py-2026.12")
-    assert json.loads((repo.root / "pyenv.json").read_text())["packages"] == {"numpy": ">=2.1"}
+    assert (repo.root / "pyenv.json").read_text() == pyenv.replace('"py-2026.10"', '"py-2026.11"')
+    assert (repo.root / "settings.json").read_text() == settings.replace('"1.2.3"', '"1.3.0"')
     assert release.raise_release(repo.root, "py-2027.01.2") == [repo.root / "pyenv.json", repo.root / "renv.json"]
     with pytest.raises(release.ReleaseError, match="isn't an environment release's name"):
         release.raise_release(repo.root, "2027.01")
@@ -776,6 +789,8 @@ def test_a_bump_raises_the_environment_release_to_the_one_the_bricks_were_checke
 def test_the_workspace_names_its_environment_release(tmp_path):
     space = workspace(tmp_path)
     assert release.ApiCheck(workspace=space).environment_release() == "py-2026.11"
+    (space / release.ENVIRONMENT_PLAN).write_text('const ENVIRONMENT_RELEASE = "py-2026.12.1";\n')
+    assert release.ApiCheck(workspace=space).environment_release() == "py-2026.12.1"
     (space / release.ENVIRONMENT_PLAN).write_text("export const OTHER = 1;\n")
     with pytest.raises(release.ReleaseError, match="names no ENVIRONMENT_RELEASE"):
         release.ApiCheck(workspace=space).environment_release()
@@ -1345,11 +1360,24 @@ def test_set_description_version_changes_only_its_version(tmp_path):
     assert path.read_text() == "Package: x\nDescription: Versions\n    Version: 9\nVersion:  1.2.3\nDepends: R (>= 4.4)\n"
 
 
-def test_set_settings_version_keeps_its_other_keys(tmp_path):
+def test_set_json_value_changes_only_its_value(tmp_path):
     path = tmp_path / "settings.json"
-    path.write_text('{"format": 4, "name": "Alpha", "version": "0.1.0", "library": {"python": "alpha"}, "mine": [1]}')
-    release.set_settings_version(path, "1.0.0")
-    assert path.read_text() == json.dumps({"format": 4, "name": "Alpha", "version": "1.0.0", "library": {"python": "alpha"}, "mine": [1]}, indent=2) + "\n"
+    # A nested key of the same name comes first, and stays
+    text = '{\n  "format": 4,\n  "appearance": {\n    "version": "x"\n  },\n  "library": { "python": "alpha" },\n  "version": "0.1.0",\n  "mine": [1]\n}\n'
+    path.write_text(text)
+    release.set_json_value(path, "version", "1.0.0")
+    assert path.read_text() == text.replace('"0.1.0"', '"1.0.0"')
+    # A key it doesn't have is added at the end, with its other keys kept
+    release.set_json_value(path, "release", "py-2026.10")
+    assert json.loads(path.read_text()) == {**json.loads(text), "version": "1.0.0", "release": "py-2026.10"}
+    assert list(json.loads(path.read_text()))[-1] == "release"
+    # A value on one line with the others is written in place too
+    path.write_text('{"format": 4, "version": "0.1.0", "library": {"python": "alpha"}}')
+    release.set_json_value(path, "version", "1.0.0")
+    assert path.read_text() == '{"format": 4, "version": "1.0.0", "library": {"python": "alpha"}}'
+    path.write_text('{"version": "0.1.0"}')
+    with pytest.raises(release.ReleaseError, match='has no "format": 4'):
+        release.set_json_value(path, "version", "1.0.0")
 
 
 # The wheel
@@ -1371,6 +1399,11 @@ def test_the_wheel_s_pyproject_toml_says_what_settings_json_pyenv_json_and_requi
     repo.write("pyenv.json", '{"format": 4}\n')
     project = tomllib.loads(release.wheel_pyproject(repo.root, folder, None, []))["project"]
     assert sorted(project) == ["dependencies", "license", "name", "version"]
+    # Its comments go, as pip reads them: a # that starts a line, or follows whitespace
+    repo.write("requirements.in", "# The packages\nnumpy>=2.1  # arrays\nalpha-data @ https://example.com/data.zip#sha256=ab\n\n")
+    assert tomllib.loads(release.wheel_pyproject(repo.root, folder, None, []))["project"]["dependencies"] == [
+        "numpy>=2.1", "alpha-data @ https://example.com/data.zip#sha256=ab",
+    ]
     repo.remove("requirements.in")
     with pytest.raises(release.ReleaseError, match="has no requirements.in to give the wheel its dependencies"):
         release.wheel_pyproject(repo.root, folder, None, [])

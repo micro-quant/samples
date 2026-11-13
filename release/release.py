@@ -1,7 +1,8 @@
 """Releases this repo's libraries, kept in the dagboard.ai workspace format 4: the Python library,
 whose import package is logicbricks/python/<library>/, and the R library, an R package in
-logicbricks/r/<library>/, which settings.json names (library.python and library.r) and whose one
-version is settings.json's, and the samples beside them, in dagboards/ and answers/.
+logicbricks/r/<library>/, as the repo has each, which settings.json names (library.python and
+library.r) and whose one version is settings.json's, and the samples beside them, in dagboards/ and
+answers/, where the repo has them.
 
     python release/release.py build [--out <dir>] [--since <ref>] [--python <exe>] [--unbumped]
     python release/release.py bump [--workspace <dir>] [--python <exe>] [--node <exe>]
@@ -18,7 +19,8 @@ build writes a release into <dir>, dist/ beside this script by default, which it
 - the Python library's wheel, microquant-<library>, which hatchling builds from a pyproject.toml
   that build writes for it alone, outside the repo: the package, without its tests, with
   requirements.in's packages as its dependencies, pyenv.json's python as its Python, and
-  settings.json's version and description, beside requirements.txt, the pins CPython installs;
+  settings.json's version and description, beside requirements.txt, the pins CPython installs,
+  where the repo has them;
 - the R library's source package, <Package>_<Version>.tar.gz, laid out as R CMD build lays it
   out, which tarfile writes with fixed times, owners, modes and order, so that the same files
   always give the same bytes and no R is needed;
@@ -407,16 +409,22 @@ def libraries_version(folders, root=None):
     return version
 
 
-def write_json(path, value):
-    """Writes a workspace's JSON file as the repo keeps it: indented by two, and a newline."""
-    Path(path).write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
-
-
-def set_settings_version(path, version):
-    """Writes `version` as the version of the settings.json at `path`, keeping its other keys."""
-    settings = read_json(path)
-    settings["version"] = version
-    write_json(path, settings)
+def set_json_value(path, key, value):
+    """Writes `value`, a string, as the top-level `key` of the workspace's JSON file at `path`,
+    changing nothing else of its text where it has the key, so that its layout stays as people wrote
+    it, and adding the key at the end, indented by two, where it doesn't."""
+    text = Path(path).read_text()
+    current = read_json(path, text)
+    wanted = {**current, key: value}
+    if key in current:
+        # The key's string value where it's the top-level key's, not a nested key's of the same name
+        pattern = re.compile(rf'("{re.escape(key)}"\s*:\s*)"(?:[^"\\\n]|\\.)*"')
+        for match in pattern.finditer(text):
+            changed = text[:match.start()] + match.group(1) + json.dumps(value, ensure_ascii=False) + text[match.end():]
+            if json.loads(changed) == wanted:
+                Path(path).write_text(changed)
+                return
+    Path(path).write_text(json.dumps(wanted, indent=2, ensure_ascii=False) + "\n")
 
 
 def set_description_version(path, version):
@@ -432,7 +440,7 @@ def set_libraries_version(root, version):
     """Writes `version` as the libraries' version: settings.json's, and the R library's DESCRIPTION's."""
     root = Path(root)
     folders = library_folders(root)
-    set_settings_version(root / SETTINGS, version)
+    set_json_value(root / SETTINGS, "version", version)
     for folder in r_folders(folders):
         set_description_version(folder / "DESCRIPTION", version)
 
@@ -454,11 +462,9 @@ def raise_release(root, release):
         path = Path(root) / name
         if not path.is_file():
             continue
-        environment = read_json(path)
-        current = environment_release(environment.get("release"))
+        current = environment_release(read_json(path).get("release"))
         if current is None or current < environment_release(release):
-            environment["release"] = release
-            write_json(path, environment)
+            set_json_value(path, "release", release)
             changed.append(path)
     return changed
 
@@ -862,11 +868,14 @@ def previous_release(repo, folders, version, unbumped):
 
 def requirements_in(root):
     """The requirements of requirements.in at `root`, each as its line has it without its comment,
-    in their order: what the Python library's wheel depends on."""
+    in their order: what the Python library's wheel depends on. As pip reads the file, a comment is
+    a line that starts with #, or a # after whitespace, so a # inside a requirement, such as a URL's
+    fragment, stays."""
     path = Path(root) / REQUIREMENTS_IN
     if not path.is_file():
         raise ReleaseError(f"{root} has no {REQUIREMENTS_IN} to give the wheel its dependencies")
-    return [line.split("#")[0].strip() for line in path.read_text().splitlines() if line.split("#")[0].strip()]
+    lines = (re.sub(r"(^|\s)#.*", "", line).strip() for line in path.read_text().splitlines())
+    return [line for line in lines if line]
 
 
 def toml_string(text):
@@ -1016,9 +1025,10 @@ def sample_files(root):
 def in_source(relative, root):
     """Whether the file at `relative`, its path from the workspace's `root`, is one of the repo as
     a source: none hidden, such as .github/ or .claude/, none in __pycache__, none of its agents'
-    files, AGENTS.md and CLAUDE.md, and none of this folder, which releases the repo."""
+    files, AGENTS.md and CLAUDE.md, wherever they are, and none of this folder, which releases the
+    repo."""
     parts = relative.split("/")
-    if any(part.startswith(".") or part == "__pycache__" for part in parts) or relative in AGENT_FILES:
+    if any(part.startswith(".") or part == "__pycache__" for part in parts) or parts[-1] in AGENT_FILES:
         return False
     here = prefix_of(root, HERE) if HERE.is_relative_to(Path(root).resolve()) and HERE != Path(root).resolve() else None
     return not (here and relative.startswith(here))
@@ -1095,10 +1105,13 @@ def build(out, since=None, python=sys.executable, unbumped=False, root=ROOT):
     for folder in python_folders(folders):
         project = project_of(folder)
         wheel = build_wheel(python, folder, out)
-        # The pins CPython installs the wheel with, beside it
-        requirements = Path(shutil.copyfile(root / REQUIREMENTS, out / REQUIREMENTS))
-        libraries_built.append({"name": project["name"], "distribution": project["distribution"], "wheel": wheel.name, "sha256": sha256(wheel),
-                                "requirements": {"path": requirements.name, "sha256": sha256(requirements)}})
+        built = {"name": project["name"], "distribution": project["distribution"], "wheel": wheel.name, "sha256": sha256(wheel)}
+        # The pins CPython installs the wheel with, beside it, where the repo has them: the wheel
+        # carries only requirements.in's floors
+        if (root / REQUIREMENTS).is_file():
+            requirements = Path(shutil.copyfile(root / REQUIREMENTS, out / REQUIREMENTS))
+            built["requirements"] = {"path": requirements.name, "sha256": sha256(requirements)}
+        libraries_built.append(built)
     for folder in r_folders(folders):
         package = build_r_package(folder, out)
         project = project_of(folder)
@@ -1422,7 +1435,7 @@ class ApiCheck:
     def environment_release(self):
         """The workspace's environment release, its ENVIRONMENT_RELEASE, such as py-2026.11."""
         self.require_workspace("The environment release", (ENVIRONMENT_PLAN,))
-        found = re.search(r"""^export const ENVIRONMENT_RELEASE = ['"]([^'"]+)['"]""", (self.workspace / ENVIRONMENT_PLAN).read_text(), re.MULTILINE)
+        found = re.search(r"""^\s*(?:export\s+)?const\s+ENVIRONMENT_RELEASE\s*=\s*['"]([^'"]+)['"]""", (self.workspace / ENVIRONMENT_PLAN).read_text(), re.MULTILINE)
         if not found or environment_release(found.group(1)) is None:
             raise ReleaseError(f"{self.workspace / ENVIRONMENT_PLAN} names no ENVIRONMENT_RELEASE")
         return found.group(1)
