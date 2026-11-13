@@ -1,6 +1,6 @@
 """The database Link Bricks over HTTP, BigQuery's REST API and Snowflake's SQL API, answered by a
-fake of each. The single-user app leaves them out until it gives bricks secrets (pyproject.toml's
-browser-exclude), so a browser skips this file."""
+fake of each. The single-user app leaves them out until it gives bricks secrets (pyenv.json's
+browserExclude), so a browser skips this file."""
 import base64
 import json
 import os

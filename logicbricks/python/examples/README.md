@@ -23,7 +23,7 @@
 - sample data for charts;
 - small utilities.
 
-Use the bricks as they are, or copy one as a starting point for your own. The general-purpose building blocks (casts, dataframe cells, timeseries filters) are in the `brickutils` library. In the microQuant monorepo this folder is `userlibs/examples/py`, beside the R library `rexamples` in `userlibs/examples/r`, and `userlibs/examples` is kept in sync with its own `examples` repository.
+Use the bricks as they are, or copy one as a starting point for your own. The general-purpose building blocks (casts, dataframe cells, timeseries filters) are in the `brickutils` library. In this repo, a workspace in dagboard.ai's format 4, the library is `logicbricks/python/examples/`, beside the R library `rexamples` in `logicbricks/r/rexamples/`.
 
 ## What's in it
 
@@ -194,12 +194,12 @@ A timeseries input reaches a brick in the shape faasd-worker delivers:
 
 ## Run the tests
 
-The tests are unittest files in `examples/tests/`. From this folder:
+The tests are unittest files in `examples/tests/`. From the repo's root, whose `conftest.py` puts `logicbricks/python` on `sys.path`, so that `import examples` finds this package:
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt pytest
-python -m pytest
+python -m pytest -m "not slow"
 ```
 
 Tests should use inputs in the worker's shape: several tickers and fields, one ragged ticker, a UTC `DatetimeIndex` timestamp level and NaN padding. They should check the result of each ticker. A test can't import faasd-worker, so each test file builds these inputs itself, as `worker_ts` in `tests/test_stats.py` does.
@@ -213,12 +213,19 @@ The two `exceptions` bricks fail the check, because they raise on purpose.
 
 ## The package
 
-`pyproject.toml` makes this folder the Python distribution `microquant-examples`, whose import package is `examples`, for pip in CPython and micropip in Pyodide. `pip wheel --no-deps .` builds its wheel, which holds `data/` but not the tests. yfinance, duckdb, SQLAlchemy, pg8000 and cryptography are left out under Pyodide (`sys_platform == "emscripten"`); python-calamine and pyarrow, which read Excel and Parquet files, come from Pyodide's own builds. The worker images still install `requirements.txt`.
+This folder is the import package `examples`, named after the library: the repo's `settings.json` names it, as `library.python`, so its bricks are `examples/<module.path>` in the app.
+The release builds it into the Python distribution `microquant-examples`, a wheel that holds `data/` but not the tests, with the repo's `release/release.py`, which writes the wheel's `pyproject.toml` from `settings.json`, `pyenv.json` and `requirements.in` ([the release](../../../release/README.md)).
+The release publishes `requirements.txt` beside it, which the worker images install.
 
-Its `[tool.bricks]` table is for the single-user app, which runs bricks in the browser and lists them from metadata computed when the app is built:
-- `name` is what the app calls the library, `examples`, so its bricks are `_root.lib/examples/<module.path>` there;
-- `browser-exclude` lists the modules, by path in `examples`, that a browser can't run, each with what's under it, and the app leaves them out: `feeds.yfinance`, whose client needs curl_cffi, `feeds.bls` and `feeds.fama_and_french`, whose hosts haven't been checked for the `Access-Control-Allow-Origin` header a browser needs to read them, and `feeds.twelvedata`, which needs a key in a workspace variable, which the app doesn't give bricks yet. Of the Link Bricks, it lists `db.duckdb`, `db.postgres` with `db.alchemy`, `db.bigquery`, `db.snowflake` and `apis.fred`, and the APIs whose hosts haven't been checked: `apis.ecb`, `apis.eurostat` and `apis.imf`. A brick the app keeps can't import an excluded module.
+The repo's `pyenv.json` is for the dagboard.ai app, which runs bricks in the browser and lists them from metadata computed when the app is built:
+- `release` is the oldest release of the app's managed Python environment that the bricks run on, and `python` the Python they need;
+- `packages` names the environment's packages the bricks import, each with its floor: python-calamine and pyarrow, which read Excel and Parquet files, and the others come from Pyodide's own builds, and yfinance, duckdb, SQLAlchemy, pg8000 and cryptography, which a browser can't run, aren't in it;
+- `browserExclude` lists the modules, by path in `examples`, that a browser can't run, each with what's under it, and the app leaves them out: `feeds.yfinance`, whose client needs curl_cffi, `feeds.bls` and `feeds.fama_and_french`, whose hosts haven't been checked for the `Access-Control-Allow-Origin` header a browser needs to read them, and `feeds.twelvedata`, which needs a key in a workspace variable, which the app doesn't give bricks yet. Of the Link Bricks, it lists `db.duckdb`, `db.postgres` with `db.alchemy`, `db.bigquery`, `db.snowflake` and `apis.fred`, and the APIs whose hosts haven't been checked: `apis.ecb`, `apis.eurostat` and `apis.imf`. A brick the app keeps can't import an excluded module.
 
 ## Update dependencies
 
-`requirements.in` lists the packages the bricks import, and tzdata, the time zone database `zoneinfo` reads where the system has none, as in Pyodide. `requirements.txt` pins them. `pyproject.toml`'s dependencies name the same packages, with lower bounds that both `requirements.txt` and Pyodide's builds meet, and `tests/test_pyproject.py` checks that the two lists match. To update the dependencies, run `./gendevenv.sh`. It creates `.venv`, regenerates `requirements.txt` from `requirements.in` with `pip-compile`, and installs it.
+The repo's `requirements.in` lists the packages the bricks import, and tzdata, the time zone database `zoneinfo` reads where the system has none, as in Pyodide, each with a floor that both `requirements.txt` and Pyodide's builds meet: they're the wheel's dependencies.
+`requirements.txt` pins them.
+`pyenv.json` declares those a browser gives the bricks, with the same floors, and the others are marked `sys_platform != 'emscripten'`: the repo's `pyenv_test.py` checks that the two agree.
+To update the dependencies, run `./gendevenv.sh` from the repo's root.
+It creates `.venv`, regenerates `requirements.txt` from `requirements.in` with `pip-compile`, and installs it.

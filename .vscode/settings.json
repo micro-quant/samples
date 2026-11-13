@@ -1,0 +1,7 @@
+{
+    "python.analysis.extraPaths": ["logicbricks/python"],
+    "python.testing.pytestArgs": ["-m", "not slow"],
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "jest.enable": false,
+}

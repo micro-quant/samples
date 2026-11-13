@@ -1,5 +1,5 @@
-"""The database Link Bricks over a driver, which the single-user app leaves out (pyproject.toml's
-browser-exclude), so a browser skips this file: DuckDB on the samples and a picked file, and
+"""The database Link Bricks over a driver, which the single-user app leaves out (pyenv.json's
+browserExclude), so a browser skips this file: DuckDB on the samples and a picked file, and
 Postgres's bricks through SQLAlchemy against SQLite, with the engine patched in."""
 import os
 import tempfile
