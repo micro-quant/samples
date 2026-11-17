@@ -1,6 +1,6 @@
 # samples
 
-**Build intelligible apps, brick by brick.**
+**Build intelligible apps by assembling code bricks.**
 
 The example bricks, in Python and R, and the sample dagboards of [dagboard.ai](https://dagboard.ai/?ref=github): data apps you can open, read and change in your browser.
 
