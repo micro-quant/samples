@@ -1,6 +1,8 @@
 # samples
 
-**The example bricks, in Python and R, and the sample dagboards of [dagboard.ai](https://dagboard.ai/?ref=github): data apps you can open, read and change in your browser.**
+**Build intelligible apps, brick by brick.**
+
+The example bricks, in Python and R, and the sample dagboards of [dagboard.ai](https://dagboard.ai/?ref=github): data apps you can open, read and change in your browser.
 
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/micro-quant/samples?label=release)](https://github.com/micro-quant/samples/releases/latest)
