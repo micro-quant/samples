@@ -8,7 +8,7 @@ asn1crypto==1.5.1
     # via scramp
 beautifulsoup4==4.13.4
     # via yfinance
-cachetools==8.0.0
+cachetools==8.0.2
     # via -r requirements.in
 certifi==2026.10.23
     # via
@@ -20,11 +20,11 @@ cffi==2.1.1
     #   curl-cffi
 charset-normalizer==3.4.2
     # via requests
-cryptography==50.0.2
+cryptography==50.0.2 ; sys_platform != "emscripten"
     # via -r requirements.in
 curl-cffi==0.17.0
     # via yfinance
-duckdb==2.0.0
+duckdb==2.0.0 ; sys_platform != "emscripten"
     # via -r requirements.in
 formulaic==1.2.2
     # via statsmodels
@@ -66,7 +66,7 @@ patsy==1.0.2
     # via statsmodels
 peewee==3.18.2
     # via yfinance
-pg8000==1.31.6
+pg8000==1.31.6 ; sys_platform != "emscripten"
     # via -r requirements.in
 platformdirs==4.3.8
     # via yfinance
@@ -88,7 +88,7 @@ requests==2.34.2
     # via
     #   -r requirements.in
     #   yfinance
-scikit-learn==1.9.1
+scikit-learn==1.9.1 ; sys_platform != "emscripten"
     # via -r requirements.in
 scipy==1.18.1
     # via
@@ -102,9 +102,9 @@ six==1.17.0
     # via python-dateutil
 soupsieve==4.0
     # via beautifulsoup4
-sqlalchemy==2.1.8
+sqlalchemy==2.1.9 ; sys_platform != "emscripten"
     # via -r requirements.in
-statsmodels==0.15.0
+statsmodels==0.15.0 ; sys_platform != "emscripten"
     # via -r requirements.in
 ta==0.11.0
     # via -r requirements.in
@@ -123,5 +123,5 @@ websockets==15.0.1
     # via yfinance
 wrapt==2.5.1
     # via formulaic
-yfinance==1.8.0
+yfinance==1.8.0 ; sys_platform != "emscripten"
     # via -r requirements.in
