@@ -27,7 +27,7 @@ Use the bricks as they are, or copy one as a starting point for your own. The ge
 
 ## What's in it
 
-The Python package is `examples/`, and a brick's name is its module path inside it. Dagboards refer to a brick by its environment and that path, for example `test.shared/examples/math.sqrt` in the local dev stack.
+The Python package is `examples/`, and a brick's name is its module path inside it. Dagboards refer to a brick by its library and that path, for example `examples/math.sqrt` in the dagboard.ai app.
 
 | Folder | What's there |
 |---|---|
@@ -70,13 +70,13 @@ The Python package is `examples/`, and a brick's name is its module path inside 
 | `forecast/` | A monthly series prepared in Python for a model in R, and its forecast scored here, as the Python and R forecast sample does: `monthly_sales` (a made-up garden centre's sales, loaded from its till's export, with each month as a date and the month it lacks filled, its logarithm as an option), `split` (the history and the holdout, after the month a viewer clicked) and `compare` (a forecast of the holdout, such as R's ARIMA from `rexamples`, against Holt-Winters or the seasonal naive forecast, by MAE and MAPE). `sales.py` is their shared code and makes the sample sales. |
 | `math/` | `sum`, `power`, `square` and `sqrt`: the simplest bricks, to start from. |
 | `utils/` | `array.schedule` (evenly spaced timestamps), `datetime.from_date`, `datetime.now`, `timeseries.remove_na`, `timeseries.between` (the rows from one day to another), `timeseries.change` (the change over a number of periods, such as twelve months), `timeseries.month_by_year` (a calendar of monthly values for a heatmap), and dataframe bricks in `df/`: `read_csv` (a sample file by name, or a URL), `convert_to_ts`, `filter_cols`, `inner_merge`, `replace_values` and `replace_col_values`, and in `selection/`, `row_value` (a column of the row a viewer selected in a table) and `point_id` (the id of a selected chart point). `selected.py` is the shared code that reads a table's or a time chart's selection. |
-| `exceptions/` | Test bricks that raise on purpose, to check how errors are handled: `basic` and `from_import`. The monorepo's mq-init fixtures use `basic`. |
+| `exceptions/` | Test bricks that raise on purpose, to check how errors are handled: `basic` and `from_import`. |
 | `data/` | Sample CSV files that `utils.df.read_csv` reads by name: `positions.csv` and `position_timeseries.csv`, positions of made-up funds and managers, two public datasets, `ecb_euro_rates_monthly.csv` and `co2_mauna_loa_monthly.csv`, the matches of a football season, `football_premier_league_2023_24.csv`, and a made-up health log, `health_daily.csv`. [Sample data](#sample-data) gives each file's source, range, retrieval date, licence and citation. |
 | `tests/` | The unit tests. |
 
 The bricks in `feeds/`, except `feeds/mock/`, and in `apis/` download data, so they need internet access, and so do `files.read_url_table` and the Postgres, BigQuery and Snowflake bricks. The coinbase, frankfurter and twelvedata feeds use only `requests`, so that they can also run in a browser under Pyodide, where yfinance can't. Coinbase and Frankfurter need no key. Twelve Data needs one, so the single-user app leaves its bricks out for now.
 
-Each brick's docstring says what it does, its inputs and its output. The studio shows it, and `brickcheck.py` (below) lists every brick.
+Each brick's docstring says what it does, its inputs and its output. The app shows it with the brick.
 
 ## Link Bricks
 
@@ -163,9 +163,9 @@ input_fixtures = dict(x=3.0)
   - The types are `str`, `int`, `float`, `bool`, `bytes`, `datetime.date`, `datetime.datetime`, lists such as `List[str]`, dicts with string keys, `pd.Series` and `pd.DataFrame`.
   - When `handle` returns a `TypedDict`, the brick has one output per key, as in `stats.ols` and the `navigation` bricks.
 - **The docstring is what users see.** Write it for the person building a dagboard: what the brick does, each input with its units, and the output.
-- **`input_fixtures` are sample inputs.** It is a dict at module level with a sample value for each input that has no default. The studio uses them as sample inputs, and the brick check calls the brick with them.
-- **`brick_kind = 'link'` marks a Link Brick,** a brick that is an API or data client. It runs as any brick does, and the app shows it with its own icon and group. `brick_secrets` lists the names of the secrets it reads from its environment, such as `brick_secrets = ['TWELVEDATA_API_KEY']`: names only, never values, and never as inputs. Multi-user sets them as the runtime's environment variables. The `feeds` bricks are Link Bricks, and the Twelve Data ones name `TWELVEDATA_API_KEY`.
-- **`brick_cache = 'never'` keeps a brick out of the cache.** Multi-user's dagger may answer a call from its cache when the brick, its runtime and its inputs match a recent one.
+- **`input_fixtures` are sample inputs.** It is a dict at module level with a sample value for each input that has no default. The app uses them as sample inputs.
+- **`brick_kind = 'link'` marks a Link Brick,** a brick that is an API or data client. It runs as any brick does, and the app shows it with its own icon and group. `brick_secrets` lists the names of the secrets it reads from its environment, such as `brick_secrets = ['TWELVEDATA_API_KEY']`: names only, never values, and never as inputs. microQuant's multi-user edition sets them as the runtime's environment variables. The `feeds` bricks are Link Bricks, and the Twelve Data ones name `TWELVEDATA_API_KEY`.
+- **`brick_cache = 'never'` keeps a brick out of the cache.** microQuant's multi-user edition may answer a call from its cache when the brick, its runtime and its inputs match a recent one.
   So a brick that reads the clock, draws unseeded random numbers, or changes something outside itself would get its old answer instead of running.
   Set `brick_cache = 'never'` on such a brick, as the `db` bricks that call a stored procedure do.
   `brick_cache = 'always'` caches a brick even in a runtime environment that turns caching off.
@@ -182,7 +182,7 @@ input_fixtures = dict(x=3.0)
 
 ## Timeseries
 
-A timeseries input reaches a brick in the shape faasd-worker delivers:
+A timeseries input reaches a brick in the shape the workers deliver:
 - **Index:** a `pd.Series` with a MultiIndex, timestamp first.
   - The worker's own shape has 3 levels, `(timestamp, id, field)`, such as `(2024-01-02, "AAPL", "close")`.
   - The OHLC feeds here, `feeds.yfinance.hloc_ts`, `feeds.coinbase.hloc_ts` and `feeds.mock.pseudorandom_hloc` among them, emit 2 levels, `(timestamp, "id.field")`, such as `"AAPL.close"` or `"VOD.L.close"`.
@@ -202,14 +202,13 @@ pip install -r requirements.txt pytest
 python -m pytest -m "not slow"
 ```
 
-Tests should use inputs in the worker's shape: several tickers and fields, one ragged ticker, a UTC `DatetimeIndex` timestamp level and NaN padding. They should check the result of each ticker. A test can't import faasd-worker, so each test file builds these inputs itself, as `worker_ts` in `tests/test_stats.py` does.
+Tests should use inputs in the worker's shape: several tickers and fields, one ragged ticker, a UTC `DatetimeIndex` timestamp level and NaN padding. They should check the result of each ticker. A test can't import the workers, so each test file builds these inputs itself, as `worker_ts` in `tests/test_stats.py` does.
 
 ## Check every brick
 
-The microQuant monorepo's multi-user dev tools check every brick the way the worker runs it, without starting the stack: they import the module, encode and decode the `input_fixtures`, call `handle` with the network blocked, and check the result against the declared type.
-Its dev stack starts a worker for this folder on port 5051, and its tools call a brick there.
-The dev tools' README says how to run both.
-The two `exceptions` bricks fail the check, because they raise on purpose.
+The [dagboard.ai repository](https://github.com/micro-quant/dagboard) checks every brick of the release that its app pins, the way the app runs it: its Python bridge describes each brick under Pyodide, and its library's checks compute the samples that use them.
+This repo's CI runs the tests above and builds a release with `release/release.py`, as the release workflow does.
+The two `exceptions` bricks raise on purpose.
 
 ## The package
 
