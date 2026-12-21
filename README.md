@@ -40,7 +40,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python -m pytest -m "not slow"
 ```
 
-It runs the Python library's tests, `pyenv_test.py`, which checks that `pyenv.json` agrees with `requirements.in` and the bricks' imports, `renv_test.py`, which checks that the R library's `DESCRIPTION` agrees with `settings.json` and `renv.json`, and the release script's tests.
+It runs the Python library's tests, `pyenv_test.py`, which checks that `pyenv.json` agrees with `requirements.in` and the bricks' imports, `renv_test.py`, which checks that the R library's `DESCRIPTION` agrees with `settings.json` and `renv.json`, `samples_test.py`, which checks the samples' uses in `dagboards/index.json`, and the release script's tests.
 The R library's tests run in webR, through the dagboard.ai workspace's R bridge.
 
 ## Releases
