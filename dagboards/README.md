@@ -10,7 +10,8 @@ Any repo the user adds as a source can offer samples the same way, with a `dagbo
 - `<title>.dgb`: each sample's dagboard, named by its title as a repo lays it out, in format `dgb/1`, as the app writes it ([the format](../../common/contracts/README.md)).
   It names the library's bricks by their module path from the library's root, a relative reference: `examples.stats.ols` is the brick `stats.ols` of `examples`, which the app runs as `_root.lib/examples/stats.ols`.
   An R library's bricks are named the same way: `rexamples.ts.stl` is the brick `ts.stl` of the R library `rexamples` ([its README](../logicbricks/r/rexamples/README.md)).
-- `index.json`: the samples, in order, each with its title (`id`), the name of its other files (`file`), one line on what it shows, its tags, `sample` among them, its data's credit and licence, its category in the gallery, and, for the few the welcome's one row shows first, its place there (`featured`).
+- `index.json`: the samples, in order, each with its title (`id`), the name of its other files (`file`), one line on what it shows, its tags, `sample` among them, its data's credit and licence, its category in the gallery, what it suits (`uses`), and, for the few the welcome's one row shows first, its place there (`featured`).
+  `uses` is one or more of `Teaching`, `Research`, `Business` and `Personal`, in that order, which the gallery filters by: a method small enough to explain in a class, an analysis of public data or a method research uses, a company's day-to-day task, and something to track or decide for oneself.
 - `../answers/<file>.json`: for a sample whose bricks call web APIs, each request they sent when its snapshot was recorded, as "GET <url>", with its answer: the status, the type and cross-origin headers, and the body.
   `npm run record --workspace @microquant/samples` writes them, and the app's tests that compute the samples answer the bricks with them.
 
@@ -69,5 +70,5 @@ The exception is a brick that reads a web API, whose data may have changed since
   A change to a sample or a brick that alters a sample's results fails the app's `test:pyodide` until its snapshot is recorded again.
 - **Changing a sample:** edit its `.dgb`, whose `dagboard` is the dagboard in protojson as the dagboard-authoring skill describes it, then run `npm run record --workspace @microquant/samples` from the repo root, which writes the file again as the app writes it, and check the change in the snapshot.
   A visualization whose selection feeds a brick needs default values for that output, as an input widget does: `{"none": {}}` until the viewer selects something.
-- **A new sample** needs its entry in `index.json`, its `.dgb` file, and its snapshot, which `record` writes.
+- **A new sample** needs its entry in `index.json`, with its `uses`, its `.dgb` file, and its snapshot, which `record` writes.
 - **The library's checks** fail on a sample that isn't valid, that names a brick the library doesn't have, that doesn't fit its bricks' API, or that doesn't compute.
