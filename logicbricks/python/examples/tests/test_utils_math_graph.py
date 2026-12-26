@@ -23,7 +23,7 @@ from examples.utils.df.replace_values import handle as replace_values
 from examples.utils.timeseries.change import handle as change
 from examples.utils.timeseries.month_by_year import handle as month_by_year
 from examples.utils.timeseries.remove_na import handle as remove_na
-from examples.math import power, sqrt, square, sum as math_sum
+from examples.math import divide, power, sqrt, square, sum as math_sum
 from examples.graph import minimum_spanning_tree, weight_matrix_to_arcs
 from examples.graph.vol_surface import gaussian_mixture_surface, ripple_surface, sinc, wave_interaction_surface
 
@@ -429,6 +429,15 @@ class TestFillNaWithDefaults(unittest.TestCase):
 
 
 class TestMath(EncodableMixin, unittest.TestCase):
+    def test_divide(self):
+        self.assertEqual(divide.handle(8, 2), 4.0)
+        self.assertEqual(divide.handle(5, 2), 2.5)
+        self.assertEqual(divide.handle(6, -2), -3.0)
+
+    def test_divide_by_zero(self):
+        with self.assertRaisesRegex(ValueError, "divisor can't be zero"):
+            divide.handle(4, 0)
+
     def test_sqrt_of_negative(self):
         with self.assertRaisesRegex(ValueError, 'negative'):
             sqrt.handle(-4.0)
